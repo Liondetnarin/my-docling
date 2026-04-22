@@ -2,7 +2,7 @@ from pathlib import Path
 from docling.document_converter import DocumentConverter
 
 INPUT_DIR = Path("input_files")
-OUTPUT_DIR = Path("output_md")
+OUTPUT_DIR = Path("output_md/raw")
 OUTPUT_DIR.mkdir(exist_ok=True)
 
 converter = DocumentConverter()
@@ -21,21 +21,18 @@ for i, result in enumerate(converter.convert_all(files, raises_on_error=False), 
     status = result.status.name
     print(f"[{i}/{len(files)}] {name} → {status}")
 
-    if status == "SUCCESS":
+    if status in ("SUCCESS", "PARTIAL_SUCCESS"):
         out_path = OUTPUT_DIR / f"{result.input.file.stem}.md"
         out_path.write_text(result.document.export_to_markdown(), encoding="utf-8")
-
-        # ตรวจสอบเบื้องต้น: นับจำนวนบรรทัดที่ได้
         lines = out_path.read_text(encoding="utf-8").splitlines()
-        print(f"         ✓ บันทึกแล้ว ({len(lines)} บรรทัด) → {out_path.name}")
-        success.append(name)
 
-    elif status == "PARTIAL_SUCCESS":
-        out_path = OUTPUT_DIR / f"{result.input.file.stem}.md"
-        out_path.write_text(result.document.export_to_markdown(), encoding="utf-8")
-        errors = [e.error_message for e in result.errors]
-        print(f"         ⚠ แปลงได้บางส่วน: {'; '.join(errors)}")
-        partial.append((name, errors))
+        if status == "SUCCESS":
+            print(f"         ✓ บันทึกแล้ว ({len(lines)} บรรทัด) → {out_path.name}")
+            success.append(name)
+        else:
+            errors = [e.error_message for e in result.errors]
+            print(f"         ⚠ แปลงได้บางส่วน: {'; '.join(errors)}")
+            partial.append((name, errors))
 
     else:
         print(f"         ✗ แปลงไม่สำเร็จ")
